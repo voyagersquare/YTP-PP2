@@ -19,6 +19,14 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
+      - name: Read app version
+        id: version
+        shell: pwsh
+        run: |
+          $ver = python -c "from src import APP_VERSION; print(APP_VERSION)"
+          "app_version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          Write-Host "Building YTP-PP2 version: $ver"
+
       - name: Install dependencies and PyInstaller
         run: |
           python -m pip install --upgrade pip
@@ -37,7 +45,7 @@ jobs:
             --collect-all customtkinter `
             main.py
 
-      - name: Download FFmpeg for Windows
+      - name: Download FFmpeg for Windows and prepare package
         shell: pwsh
         run: |
           $url = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
@@ -51,7 +59,47 @@ jobs:
           Copy-Item "README.md" -Destination "release_pkg\"
           Compress-Archive -Path "release_pkg\*" -DestinationPath "YTP-PP2-Windows11.zip" -Force
 
-      - name: Upload Windows 11 package artifact
+      - name: Ensure Inno Setup is installed and build installer
+        shell: pwsh
+        run: |
+          $iscc = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+            "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+
+          if (-not $iscc) {
+            $cmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+            if ($cmd) { $iscc = $cmd.Source }
+          }
+
+          if (-not $iscc) {
+            Write-Host "Installing Inno Setup via Chocolatey..."
+            choco install innosetup -y --no-progress
+            $iscc = @(
+              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+              "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+            ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+
+          if (-not $iscc) {
+            throw "Inno Setup compiler (ISCC.exe) not found."
+          }
+
+          Write-Host "Using ISCC: $iscc"
+          & $iscc /DMyAppVersion="${{ steps.version.outputs.app_version }}" "installer\YTP-PP2.iss"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup failed with exit code $LASTEXITCODE"
+          }
+          Get-ChildItem "dist\installer"
+
+      - name: Upload Windows 11 Installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YTP-PP2-Installer
+          path: dist/installer/YTP-PP2-Setup-*.exe
+
+      - name: Upload Windows 11 portable ZIP artifact
         uses: actions/upload-artifact@v4
         with:
           name: YTP-PP2-Windows11

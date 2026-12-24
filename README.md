@@ -14,26 +14,24 @@ Moderni desktop program za Windows 11 koji omogućuje jednostavno preuzimanje **
 
 ## Kako koristiti na Windows 11
 
-### Opcija 1: Gotovi `YTP-PP2.exe` putem GitHub Actions (najlakše)
+### Opcija 1: Klasični Windows instaler putem GitHub Actions (preporučeno)
 
-Repozitorij sadrži workflow [`.github/workflows/build-windows.yml`](.github/workflows/build-windows.yml) koji automatski na Windows 11 runneru sastavlja `YTP-PP2.exe` i pakira ga zajedno s `ffmpeg.exe` i `ffprobe.exe` u ZIP paket:
+Repozitorij sadrži workflow [`.github/workflows/build-windows.yml`](.github/workflows/build-windows.yml) koji automatski na Windows 11 runneru sastavlja klasični instaler **`YTP-PP2-Setup-1.0.0.exe`** (i prijenosni ZIP paket) s ugrađenim `ffmpeg.exe` i `ffprobe.exe`:
 
-1. Pushajte kod na granu `main` na GitHubu.
-2. Otvorite karticu **Actions** u repozitoriju -> odaberite zadnji run **Build Windows 11 EXE**.
-3. Preuzmite artifact **YTP-PP2-Windows11.zip**, raspakirajte ga i pokrenite **`YTP-PP2.exe`**.
+1. Otvorite karticu **Actions** u repozitoriju -> odaberite zadnji run **Build Windows 11 EXE**.
+2. U sekciji **Artifacts** preuzmite:
+   - **`YTP-PP2-Installer`** → klasični Windows instaler (`YTP-PP2-Setup-1.0.0.exe`): čarobnjak na hrvatskom/engleskom, prečac u Start izborniku, opcionalna ikona na radnoj površini, uredna deinstalacija u *Postavke → Aplikacije* (ne treba administratorske ovlasti po zadanom).
+   - **`YTP-PP2-Windows11`** → prijenosna ZIP verzija bez instalacije.
+3. Pokrenite **`YTP-PP2-Setup-1.0.0.exe`** i slijedite upute.
 
-> Budući da su `ffmpeg.exe` i `ffprobe.exe` uključeni u istu mapu, dodatna instalacija nije potrebna.
+> Budući da su `ffmpeg.exe` i `ffprobe.exe` ugrađeni u instalaciju, ništa ne treba dodatno instalirati.
 
-### Opcija 2: Lokalna izrada `.exe` na Windows 11
+### Opcija 2: Lokalna izrada `.exe` i instalera na Windows 11
 
 1. Instalirajte **Python 3.11+** (tijekom instalacije označite *Add python.exe to PATH*).
-2. Pokrenite dvoklikom **`build_exe.bat`**.
-3. Gotova aplikacija bit će u `dist\YTP-PP2.exe`.
-4. (Preporučeno) Instalirajte FFmpeg za spajanje HD videa i konverziju u MP3/FLAC/WAV:
-   ```powershell
-   winget install Gyan.FFmpeg
-   ```
-   *(ili kopirajte `ffmpeg.exe` i `ffprobe.exe` u istu mapu kao `YTP-PP2.exe`.)*
+2. Pokrenite dvoklikom **`build_exe.bat`** za izradu `dist\YTP-PP2.exe`.
+3. Za izradu klasičnog instalera instalirajte [Inno Setup 6](https://jrsoftware.org/isdl.php) (`winget install JRSoftware.InnoSetup`), postavite `ffmpeg.exe` i `ffprobe.exe` u korijen projekta (ili `dist\`) te pokrenite **`build_installer.bat`**.
+4. Gotov instaler bit će u `dist\installer\YTP-PP2-Setup-1.0.0.exe`.
 
 ### Opcija 3: Brzo pokretanje iz izvornog koda
 

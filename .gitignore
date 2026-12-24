@@ -11,5 +11,6 @@ dist/
 .DS_Store
 Thumbs.db
 ffmpeg/
+release_pkg/
 *.exe
 *.zip
