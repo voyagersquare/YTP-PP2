@@ -1,0 +1,58 @@
+name: Build Windows 11 EXE
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build YTP-PP2.exe
+        run: |
+          pyinstaller `
+            --noconfirm `
+            --clean `
+            --onefile `
+            --noconsole `
+            --name "YTP-PP2" `
+            --icon "assets\icon.ico" `
+            --add-data "assets;assets" `
+            --collect-all customtkinter `
+            main.py
+
+      - name: Download FFmpeg for Windows
+        shell: pwsh
+        run: |
+          $url = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+          Invoke-WebRequest -Uri $url -OutFile "ffmpeg.zip"
+          Expand-Archive -Path "ffmpeg.zip" -DestinationPath "ffmpeg_tmp" -Force
+          $binDir = Get-ChildItem -Path "ffmpeg_tmp" -Recurse -Filter "ffmpeg.exe" | Select-Object -First 1 -ExpandProperty DirectoryName
+          New-Item -ItemType Directory -Path "release_pkg" -Force | Out-Null
+          Copy-Item "dist\YTP-PP2.exe" -Destination "release_pkg\"
+          Copy-Item "$binDir\ffmpeg.exe" -Destination "release_pkg\"
+          Copy-Item "$binDir\ffprobe.exe" -Destination "release_pkg\"
+          Copy-Item "README.md" -Destination "release_pkg\"
+          Compress-Archive -Path "release_pkg\*" -DestinationPath "YTP-PP2-Windows11.zip" -Force
+
+      - name: Upload Windows 11 package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YTP-PP2-Windows11
+          path: YTP-PP2-Windows11.zip
